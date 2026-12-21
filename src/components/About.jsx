@@ -1,12 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { User, Rocket, Mail } from 'lucide-react';
-
-const stats = [
-  { label: 'Projects Built', value: '6+', color: 'text-primary' },
-  { label: 'DSA Problems', value: '35+', color: 'text-secondary' },
-  { label: 'GitHub Repos', value: '14', color: 'text-tertiary' },
-];
+import { useGitHubStats } from '../hooks/useGitHubStats';
 
 const languages = [
   { name: 'Hindi', level: 'Native' },
@@ -17,6 +12,49 @@ const languages = [
 const interests = ['Open Source', 'AI/ML', 'Hackathons', 'Building Products', 'Tech Communities'];
 
 const About = () => {
+  const ghStats = useGitHubStats();
+
+  const reposDisplay = ghStats.repos !== null ? ghStats.repos : '—';
+  const isReposEstimated = ghStats.reposSource === 'baseline';
+
+  const stats = [
+    {
+      label: 'Projects Built',
+      value: '6+',
+      color: 'text-primary',
+    },
+    {
+      label: 'DSA Problems',
+      value: '35+',
+      color: 'text-secondary',
+    },
+    {
+      label: 'GitHub Repos',
+      value: reposDisplay,
+      color: 'text-tertiary',
+      isEstimated: isReposEstimated,
+      badge: ghStats.isLiveSync ? (
+        <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-primary/10 text-primary">
+          Live
+        </span>
+      ) : null,
+    },
+    {
+      label: 'Contributions',
+      value: ghStats.contributionsDisplay,
+      color: 'text-primary',
+      badge: ghStats.isLiveSync ? (
+        <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-primary/10 text-primary">
+          Live
+        </span>
+      ) : ghStats.statusLabel && ghStats.statusLabel !== 'Live Sync' ? (
+        <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-surface-variant/40 text-outline">
+          {ghStats.statusLabel}
+        </span>
+      ) : null,
+    },
+  ];
+
   return (
     <section id="about" className="scroll-mt-32">
       <motion.h2
@@ -140,7 +178,7 @@ const About = () => {
             </div>
           </motion.div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-bento-gap">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-bento-gap">
             {stats.map((stat, i) => (
               <motion.div
                 key={stat.label}
@@ -149,10 +187,20 @@ const About = () => {
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.1 * i }}
                 whileHover={{ y: -5 }}
-                className="glass-card p-6 flex flex-col items-center justify-center text-center"
+                className="glass-card p-5 sm:p-6 flex flex-col items-center justify-center text-center relative"
               >
-                <span className={`text-4xl font-bold ${stat.color}`}>{stat.value}</span>
-                <span className="text-xs font-bold text-outline mt-2 uppercase tracking-widest">{stat.label}</span>
+                {stat.badge && (
+                  <div className="absolute top-2.5 right-2.5">
+                    {stat.badge}
+                  </div>
+                )}
+                <span className={`text-3xl sm:text-4xl font-bold ${stat.color}`}>{stat.value}</span>
+                <span className="text-[10px] sm:text-xs font-bold text-outline mt-2 uppercase tracking-widest flex items-center justify-center flex-wrap gap-1">
+                  <span>{stat.label}</span>
+                  {stat.isEstimated && (
+                    <span className="opacity-60 normal-case font-normal">(est.)</span>
+                  )}
+                </span>
               </motion.div>
             ))}
           </div>
