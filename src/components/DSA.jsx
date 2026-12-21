@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { dsaPlatforms, dsaStats } from '../data/skills';
 import { Terminal, Trophy, Binary, ChevronRight } from 'lucide-react';
+import { useGitHubStats } from '../hooks/useGitHubStats';
 
 const icons = {
   terminal: Terminal,
@@ -10,9 +11,12 @@ const icons = {
 };
 
 const DSA = () => {
-  const leetcode = dsaPlatforms.find(p => p.name === 'LeetCode');
+  const leetcode   = dsaPlatforms.find(p => p.name === 'LeetCode');
   const hackerrank = dsaPlatforms.find(p => p.name === 'HackerRank');
-  const github = dsaPlatforms.find(p => p.name === 'GitHub');
+  const github     = dsaPlatforms.find(p => p.name === 'GitHub');
+
+  // Live GitHub statistics — falls back to safe nulls / baseline on any failure
+  const ghStats = useGitHubStats();
 
   const summaryStats = [
     { label: 'Problems Solved', value: `${leetcode?.solved}+`, color: 'text-primary' },
@@ -185,34 +189,69 @@ const DSA = () => {
           whileHover={{ y: -8 }}
           className="glass-card p-8 flex flex-col group"
         >
+          {/* Card header */}
           <div className="flex items-center gap-4 mb-6">
             <div className="w-14 h-14 flex items-center justify-center bg-on-surface/5 rounded-2xl group-hover:bg-on-surface/10 transition-colors">
               <Binary size={28} className="text-on-surface" />
             </div>
-            <div>
+            <div className="flex-1">
               <h3 className="text-xl font-bold group-hover:text-primary transition-colors">GitHub</h3>
               <p className="text-xs text-outline">@{github?.username}</p>
             </div>
+            {/* Data-source badge — only shown when status is meaningful */}
+            {ghStats.statusLabel && ghStats.statusLabel !== 'Live Sync' && (
+              <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg bg-surface-variant/30 text-outline">
+                {ghStats.statusLabel}
+              </span>
+            )}
+            {ghStats.isLiveSync && (
+              <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg bg-primary/10 text-primary">
+                Live
+              </span>
+            )}
           </div>
 
-          {/* GitHub stats */}
+          {/* GitHub stats — repos and contributions */}
           <div className="grid grid-cols-2 gap-3 mb-6">
+            {/* Public Repos */}
             <div className="bg-surface-variant/20 rounded-xl p-4 text-center">
-              <p className="text-2xl font-bold text-on-surface">{github?.repos}</p>
-              <p className="text-[10px] text-outline mt-1">Public Repos</p>
+              <p className="text-2xl font-bold text-on-surface">
+                {ghStats.repos !== null ? ghStats.repos : '—'}
+              </p>
+              <p className="text-[10px] text-outline mt-1">
+                Public Repos
+                {ghStats.reposSource === 'baseline' && (
+                  <span className="ml-1 opacity-60">(est.)</span>
+                )}
+              </p>
             </div>
+
+            {/* Contributions — NEVER labelled "Commits"; displays — when unavailable */}
             <div className="bg-surface-variant/20 rounded-xl p-4 text-center">
-              <p className="text-2xl font-bold text-on-surface">{github?.commits}</p>
-              <p className="text-[10px] text-outline mt-1">Commits</p>
+              <p className="text-2xl font-bold text-on-surface">
+                {ghStats.contributionsDisplay}
+              </p>
+              <p className="text-[10px] text-outline mt-1">Contributions</p>
             </div>
           </div>
 
+          {/* Top Languages */}
           <div className="space-y-3 mb-6">
-            <p className="text-[10px] font-bold text-outline uppercase tracking-widest">Top Languages</p>
+            <p className="text-[10px] font-bold text-outline uppercase tracking-widest">
+              Top Languages
+              {ghStats.languagesPartial && (
+                <span className="ml-1 opacity-60 normal-case">(partial)</span>
+              )}
+            </p>
             <div className="flex flex-wrap gap-2">
-              {github?.topLanguages?.map(lang => (
-                <span key={lang} className="pill text-[10px]">{lang}</span>
-              ))}
+              {ghStats.languagesAvailable
+                ? ghStats.topLanguages.map(({ language }) => (
+                    <span key={language} className="pill text-[10px]">{language}</span>
+                  ))
+                : (github?.topLanguages ?? []).map(lang => (
+                    <span key={lang} className="pill text-[10px] opacity-60">{lang}</span>
+                  ))
+              }
             </div>
           </div>
 
